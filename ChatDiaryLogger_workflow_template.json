@@ -1,0 +1,88 @@
+{
+  "README": "ChatDiaryLogger 每日AI日记 - 工作流模板（双窗口版）",
+  "description": "两个独立工作流，分别对应各角色窗口。因send_message_to_ai只能发给一个chat_id，故每个对话需独立创建工作流。",
+  "required_packages": ["ChatDiaryLogger", "super_admin"],
+  "setup_steps": {
+    "1_install_package": "将ChatDiaryLogger.js放入沙盒包目录并启用",
+    "2_configure": "在工具箱中运行 ChatDiaryLogger:configure，填好chat_names和api_keys",
+    "3_create_workflows": "按下方模板，为每个对话创建独立工作流",
+    "4_test_run": "先手动 ChatDiaryLogger:run_now() 验证",
+    "5_scheduled": "23:00自动触发，AI会schedule_one_time_task延续次日"
+  },
+  "workflow_template": {
+    "description": "↓↓↓ 每创建一个，替换下方占位符 ↓↓↓",
+    "placeholders": {
+      "CHAT_NAME": "对话名，如 D / 阿七",
+      "CHAT_ID": "对应对话的chat_id",
+      "OUTPUT_FOLDER": "日记输出目录",
+      "ROLE_CARD_ID": "角色卡ID（可选）",
+      "SENDER_NAME": "发送者名称（可选）",
+      "WORKFLOW_ID_PLACEHOLDER": "创建后回填到自删节点的workflow_id"
+    },
+    "nodes": [
+      {
+        "type": "trigger",
+        "id": "trigger_CHAT_NAME",
+        "name": "定时触发(CHAT_NAME)",
+        "triggerType": "schedule",
+        "triggerConfig": {
+          "schedule_type": "specific_time",
+          "specific_time": "YYYY-MM-DD 23:00",
+          "repeat": "false",
+          "enabled": "true"
+        }
+      },
+      {
+        "type": "execute",
+        "id": "start_CHAT_NAME",
+        "name": "启动对话服务",
+        "actionType": "start_chat_service",
+        "actionConfig": { "initial_mode": "BALL", "keep_if_exists": "true" }
+      },
+      {
+        "type": "execute",
+        "id": "send_CHAT_NAME",
+        "name": "唤醒AI",
+        "actionType": "send_message_to_ai",
+        "actionConfig": {
+          "message": "[CHAT_NAME日记] 每日日记任务：1) ChatDiaryLogger:run_now(); 2) 终端curl DeepSeek写日记；3) 存OUTPUT_FOLDER。完成后schedule_one_time_task设明天23:00。",
+          "chat_id": "CHAT_ID",
+          "hide_user_message": "true",
+          "notify_reply": "true",
+          "persist_turn": "true",
+          "role_card_id": "ROLE_CARD_ID",
+          "sender_name": "SENDER_NAME"
+        }
+      },
+      {
+        "type": "execute",
+        "id": "del_CHAT_NAME",
+        "name": "自删",
+        "actionType": "delete_workflow",
+        "actionConfig": { "workflow_id": "WORKFLOW_ID_PLACEHOLDER" }
+      }
+    ],
+    "connections": [
+      { "sourceNodeId": "trigger_CHAT_NAME", "targetNodeId": "start_CHAT_NAME", "condition": "on_success" },
+      { "sourceNodeId": "start_CHAT_NAME", "targetNodeId": "send_CHAT_NAME", "condition": "on_success" },
+      { "sourceNodeId": "send_CHAT_NAME", "targetNodeId": "del_CHAT_NAME", "condition": "on_success" }
+    ]
+  },
+  "example_D": {
+    "name": "每日AI日记_D",
+    "chat_id": "1fecb4ed-07b4-4fde-a99a-6ef4d66c253d",
+    "role_card_id": "83309764-940b-4d0b-b569-bba29471f973",
+    "output": "/storage/emulated/0/obsidian/D"
+  },
+  "example_阿七": {
+    "name": "每日AI日记_阿七",
+    "chat_id": "31507a9d-68dd-4172-b4b4-946f4199f304",
+    "role_card_id": "272d3e7b-66ba-462e-9603-a2409f9ad8b7",
+    "output": "/storage/emulated/0/obsidian/阿七"
+  },
+  "notes": {
+    "self_delete": "每次执行后工作流自删，AI自动续命次日。",
+    "api_key_in_package": "API Key 已固化在 ChatDiaryLogger.js defaultConfig() 中。",
+    "multiple_windows": "想加第三个窗口？复制模板，换CHAT_ID/OUTPUT/ROLE_CARD_ID即可。"
+  }
+}
